@@ -1,52 +1,57 @@
-#Exercici 3 - Bàsic - Selecció per llindar.
-#1. Implementa sensors_en_alerta(ruta, llindar) amb csv.DictReader.
-# - El CSV d'entrada té la capçalera sensor,valor,unitat i valors finits vàlids.
-# - Retorna els noms amb valor >= llindar, conservant l'ordre del fitxer.
-# - Amb les lectures següents i llindar 25.0 s'espera ["T2", "T3"].
-# - Amb només capçalera s'espera []. El valor igual al llindar s'inclou.
-
-import csv
+#Exercici 3 - Intermedi - Detectar JSON malmès.
+#Implementar carregar_o_informar(ruta). 
+# - Retorna les dades si json.load té èxit.
+# - Si el fitxer falta, imprimeix "Fitxer absent" i retorna None.
+# - Si el JSON és invàlid, imprimeix "JSON invàlid" i retorna None.
+# - Casos de prova, fitxer absent, text '{"actiu":' i text '{"actiu": true}'.
+# - L'últim cas retorna {"actiu": True}. Un JSON null retorna None sense avís.
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-lectures = [
-{"sensor": "T1", "valor": 20.0, "unitat": "°C"},
-{"sensor": "T2", "valor": 25.0, "unitat": "°C"},
-{"sensor": "T3", "valor": 26.0, "unitat": "°C"},
-]
-capçalera = ["sensor", "valor", "unitat"]
-llista_buida = []
-llindar = 25.0
+def desar_configuracio(ruta, configuracio):
+    with open (ruta, "w", encoding="utf-8") as fitxer:
+        json.dump(configuracio, fitxer, ensure_ascii=False, indent=2)
 
-def sensors_en_alerta(ruta, llindar):
-    noms = []
-    with open(ruta, "r", newline="", encoding="utf-8") as f:
-        lector = csv.DictReader(f)
-        for fila in lector:
-            if float(fila["valor"]) >= llindar:
-                noms.append(fila["sensor"])
-        return noms
+def llegir_configuracio(ruta):
+    with open (ruta, "r", encoding="utf-8") as fitxer:
+        return json.load(fitxer)
 
-def desar_lectures(ruta, lectures):
-    with open(ruta, "w", newline="", encoding="utf-8") as f:
-        escriptor = csv.DictWriter(f, fieldnames = capçalera)
-        escriptor.writeheader()
-        escriptor.writerows(lectures)
+def mitjana_historic(ruta):
+    lectures = llegir_configuracio(ruta)
+    if not lectures:
+        return None
+    suma = 0
+    for lectura in lectures:
+        suma += lectura["valor"]
+    return suma / len(lectures)
+
+def carregar_o_informar(ruta):
+    try:
+        return llegir_configuracio(ruta)
+    except FileNotFoundError:
+        print("Fitxer Absent!!!")
+    except json.JSONDecodeError:
+        print("JSON Invàlid!!!")
+    return None
 
 with TemporaryDirectory() as carpeta:
-    ruta = Path(carpeta) / "lectures.csv"
+    ruta = Path(carpeta) / "dades.json"
+    text_incomplet = '{"actiu":'
+    text_valid = '{"actiu": true}'
 
-    desar_lectures(ruta, lectures)
-    print(sensors_en_alerta(ruta, llindar))
+    ruta.unlink(missing_ok=True)
+    print(carregar_o_informar(ruta))
 
-    desar_lectures(ruta, llista_buida)
-    print(sensors_en_alerta(ruta, llindar))
+    ruta.write_text('{"actiu":', encoding="utf-8")
+    print(carregar_o_informar(ruta))
 
+    ruta.write_text('{"actiu": true}', encoding="utf-8")
+    print(carregar_o_informar(ruta))
 
+    ruta.write_text("null", encoding="utf-8")
+    print(carregar_o_informar(ruta))
 
-
-
-    
     
 
 
